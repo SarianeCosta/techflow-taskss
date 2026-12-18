@@ -12,6 +12,7 @@ import os
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 
 from src.tasks import (
+    PRIORIDADES,
     STATUS_VALIDOS,
     RepositorioTarefas,
     TarefaInvalidaError,
@@ -40,11 +41,15 @@ def create_app(caminho_dados=None):
     @app.get("/")
     def index():
         """Mostra o quadro Kanban com o formulário de nova tarefa."""
-        colunas = {s: repo.listar(status=s) for s in STATUS_VALIDOS}
+        filtro = request.args.get("prioridade") or None
+        colunas = {s: repo.listar(status=s, prioridade=filtro)
+                   for s in STATUS_VALIDOS}
         return render_template(
             "index.html",
             colunas=colunas,
+            prioridades=list(PRIORIDADES),
             status_validos=STATUS_VALIDOS,
+            filtro=filtro,
             resumo=repo.resumo(),
         )
 
@@ -53,6 +58,7 @@ def create_app(caminho_dados=None):
         repo.criar(
             request.form.get("titulo", ""),
             request.form.get("descricao", ""),
+            request.form.get("prioridade", "Média"),
         )
         return redirect(url_for("index"))
 
@@ -70,7 +76,10 @@ def create_app(caminho_dados=None):
 
     @app.get("/api/tarefas")
     def listar():
-        tarefas = repo.listar(status=request.args.get("status"))
+        tarefas = repo.listar(
+            status=request.args.get("status"),
+            prioridade=request.args.get("prioridade"),
+        )
         return jsonify([t.to_dict() for t in tarefas])
 
     @app.post("/api/tarefas")
@@ -79,6 +88,7 @@ def create_app(caminho_dados=None):
         tarefa = repo.criar(
             dados.get("titulo", ""),
             dados.get("descricao", ""),
+            dados.get("prioridade", "Média"),
         )
         return jsonify(tarefa.to_dict()), 201
 
@@ -89,7 +99,7 @@ def create_app(caminho_dados=None):
     @app.put("/api/tarefas/<int:tarefa_id>")
     def atualizar(tarefa_id):
         dados = request.get_json(silent=True) or {}
-        permitidos = {"titulo", "descricao", "status"}
+        permitidos = {"titulo", "descricao", "status", "prioridade"}
         campos = {k: v for k, v in dados.items() if k in permitidos}
         return jsonify(repo.atualizar(tarefa_id, **campos).to_dict())
 
