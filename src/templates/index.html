@@ -24,6 +24,10 @@
     .cartao p { font-size: 13px; margin: 0 0 8px; color: #4b5563; }
     .acoes { display: flex; gap: 6px; }
     .acoes select, .acoes button { padding: 4px 6px; font-size: 12px; }
+    .prio { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-bottom: 6px; color: #fff; }
+    .prio-Alta { background: #dc2626; }
+    .prio-Média { background: #d97706; }
+    .prio-Baixa { background: #059669; }
   </style>
 </head>
 <body>
@@ -36,7 +40,23 @@
     <form class="nova" method="post" action="/tarefas">
       <input name="titulo" placeholder="Título da tarefa" required maxlength="100">
       <input name="descricao" placeholder="Descrição (opcional)">
+      <select name="prioridade">
+        {% for p in prioridades %}
+        <option value="{{ p }}" {% if p == 'Média' %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
       <button type="submit">Adicionar</button>
+    </form>
+
+    <!-- Filtro por prioridade (mudança de escopo) -->
+    <form class="filtro" method="get" action="/">
+      Filtrar por prioridade:
+      <select name="prioridade" onchange="this.form.submit()">
+        <option value="">Todas</option>
+        {% for p in prioridades %}
+        <option value="{{ p }}" {% if p == filtro %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
     </form>
 
     <!-- Read: quadro Kanban com as três colunas -->
@@ -46,6 +66,7 @@
         <h2>{{ status }} ({{ tarefas|length }})</h2>
         {% for t in tarefas %}
         <article class="cartao">
+          <span class="prio prio-{{ t.prioridade }}">{{ t.prioridade }}</span>
           <h3>{{ t.titulo }}</h3>
           {% if t.descricao %}<p>{{ t.descricao }}</p>{% endif %}
           <div class="acoes">
