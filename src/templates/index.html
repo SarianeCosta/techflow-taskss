@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechFlow Tasks</title>
+  <style>
+    /* Estilo simples, sem bibliotecas externas */
+    body { font-family: Arial, sans-serif; margin: 0; background: #f3f4f6; color: #1f2937; }
+    header { background: #1e3a8a; color: #fff; padding: 16px 24px; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; font-size: 14px; opacity: .85; }
+    main { padding: 24px; }
+    form.nova { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    input, select, button { padding: 8px; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    button { background: #1e3a8a; color: #fff; border: none; cursor: pointer; }
+    button.perigo { background: #b91c1c; }
+    .filtro { margin-bottom: 16px; font-size: 14px; }
+    .quadro { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .coluna { background: #e5e7eb; border-radius: 8px; padding: 12px; min-height: 200px; }
+    .coluna h2 { font-size: 16px; margin: 0 0 12px; }
+    .cartao { background: #fff; border-radius: 6px; padding: 10px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+    .cartao h3 { font-size: 15px; margin: 0 0 4px; }
+    .cartao p { font-size: 13px; margin: 0 0 8px; color: #4b5563; }
+    .acoes { display: flex; gap: 6px; }
+    .acoes select, .acoes button { padding: 4px 6px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TechFlow Tasks</h1>
+    <p>A Fazer: {{ resumo['A Fazer'] }} · Em Progresso: {{ resumo['Em Progresso'] }} · Concluído: {{ resumo['Concluído'] }}</p>
+  </header>
+  <main>
+    <!-- Create: formulário de nova tarefa -->
+    <form class="nova" method="post" action="/tarefas">
+      <input name="titulo" placeholder="Título da tarefa" required maxlength="100">
+      <input name="descricao" placeholder="Descrição (opcional)">
+      <button type="submit">Adicionar</button>
+    </form>
+
+    <!-- Read: quadro Kanban com as três colunas -->
+    <div class="quadro">
+      {% for status, tarefas in colunas.items() %}
+      <section class="coluna">
+        <h2>{{ status }} ({{ tarefas|length }})</h2>
+        {% for t in tarefas %}
+        <article class="cartao">
+          <h3>{{ t.titulo }}</h3>
+          {% if t.descricao %}<p>{{ t.descricao }}</p>{% endif %}
+          <div class="acoes">
+            <!-- Update: mover a tarefa de coluna -->
+            <form method="post" action="/tarefas/{{ t.id }}/status">
+              <select name="status" onchange="this.form.submit()">
+                {% for s in status_validos %}
+                <option value="{{ s }}" {% if s == t.status %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </form>
+            <!-- Delete: excluir a tarefa -->
+            <form method="post" action="/tarefas/{{ t.id }}/excluir">
+              <button class="perigo" type="submit">Excluir</button>
+            </form>
+          </div>
+        </article>
+        {% endfor %}
+      </section>
+      {% endfor %}
+    </div>
+  </main>
+</body>
+</html>
