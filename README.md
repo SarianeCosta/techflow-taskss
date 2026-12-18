@@ -139,7 +139,8 @@ Sem prioridade, todas as tarefas apareciam com o mesmo peso, o que contrariava u
 
 ### Como a mudança foi gerenciada
 1. Criado o card **#15 – Mudança de escopo: prioridade das tarefas** no Kanban (coluna *To Do*), com a justificativa do cliente.
-2. O card passou por *In Progress* durante a implementação e foi para *Done* após os testes passarem no CI.
+2. Durante a implementação, a issue recebeu comentário de planejamento e os commits a referenciaram (`refs #15`);
+   o commit dos testes fechou a issue (`Closes #15`) e a automação do GitHub Projects moveu o card para *Done*.
 3. A mudança foi feita em commits pequenos e identificados com `feat(escopo)` e `test(escopo)`.
 4. O valor padrão "Média" manteve a compatibilidade com o código e os testes já existentes,
    e o pipeline de CI confirmou que nada do escopo inicial quebrou.
