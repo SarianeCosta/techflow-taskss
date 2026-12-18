@@ -12,6 +12,11 @@ from datetime import datetime
 # Status possíveis de uma tarefa (mesmas colunas do quadro Kanban).
 STATUS_VALIDOS = ("A Fazer", "Em Progresso", "Concluído")
 
+# Níveis de prioridade (adicionados na mudança de escopo).
+# O número indica a ordem de exibição: 1 aparece primeiro.
+PRIORIDADES = {"Alta": 1, "Média": 2, "Baixa": 3}
+PRIORIDADE_PADRAO = "Média"
+
 TITULO_MAX = 100
 
 
@@ -31,6 +36,7 @@ class Tarefa:
     titulo: str
     descricao: str = ""
     status: str = "A Fazer"
+    prioridade: str = PRIORIDADE_PADRAO
     criada_em: str = field(
         default_factory=lambda: datetime.now().isoformat(timespec="seconds")
     )
@@ -59,6 +65,15 @@ def validar_status(status):
             "Status inválido. Use: " + ", ".join(STATUS_VALIDOS)
         )
     return status
+
+
+def validar_prioridade(prioridade):
+    """Garante que a prioridade é Alta, Média ou Baixa."""
+    if prioridade not in PRIORIDADES:
+        raise TarefaInvalidaError(
+            "Prioridade inválida. Use: " + ", ".join(PRIORIDADES)
+        )
+    return prioridade
 
 
 class RepositorioTarefas:
@@ -102,25 +117,32 @@ class RepositorioTarefas:
 
     # ---------- CRUD ----------
 
-    def criar(self, titulo, descricao=""):
+    def criar(self, titulo, descricao="", prioridade=PRIORIDADE_PADRAO):
         """Create: cadastra uma nova tarefa na coluna 'A Fazer'."""
         tarefa = Tarefa(
             id=self._proximo_id,
             titulo=validar_titulo(titulo),
             descricao=(descricao or "").strip(),
+            prioridade=validar_prioridade(prioridade),
         )
         self._tarefas[tarefa.id] = tarefa
         self._proximo_id += 1
         self._salvar()
         return tarefa
 
-    def listar(self, status=None):
-        """Read: lista as tarefas em ordem de criação (filtro opcional por status)."""
+    def listar(self, status=None, prioridade=None):
+        """Read: lista as tarefas, da maior para a menor prioridade.
+
+        Pode filtrar por status e/ou por prioridade.
+        """
         tarefas = list(self._tarefas.values())
         if status:
             validar_status(status)
             tarefas = [t for t in tarefas if t.status == status]
-        return sorted(tarefas, key=lambda t: t.id)
+        if prioridade:
+            validar_prioridade(prioridade)
+            tarefas = [t for t in tarefas if t.prioridade == prioridade]
+        return sorted(tarefas, key=lambda t: (PRIORIDADES[t.prioridade], t.id))
 
     def obter(self, tarefa_id):
         """Read: busca uma tarefa pelo id."""
@@ -130,7 +152,7 @@ class RepositorioTarefas:
             raise TarefaNaoEncontradaError(tarefa_id) from None
 
     def atualizar(self, tarefa_id, **campos):
-        """Update: altera título, descrição e/ou status."""
+        """Update: altera título, descrição, status e/ou prioridade."""
         tarefa = self.obter(tarefa_id)
         if "titulo" in campos:
             tarefa.titulo = validar_titulo(campos["titulo"])
@@ -138,6 +160,8 @@ class RepositorioTarefas:
             tarefa.descricao = (campos["descricao"] or "").strip()
         if "status" in campos:
             tarefa.status = validar_status(campos["status"])
+        if "prioridade" in campos:
+            tarefa.prioridade = validar_prioridade(campos["prioridade"])
         self._salvar()
         return tarefa
 
